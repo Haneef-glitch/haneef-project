@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Dashboard</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- React & ReactDOM CDN -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <!-- Babel for JSX transformation -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <style>
+      body {
+        font-family: 'Inter', sans-serif;
+      }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        // The main App component containing all the application logic and UI.
+        const App = () => {
+          // Destructuring React hooks from the global React object
+          const { useState, useEffect, useCallback } = React;
+
+          // State for search and filter inputs
+          const [location, setLocation] = useState('');
+          const [course, setCourse] = useState('');
+          const [fees, setFees] = useState('');
+          
+          // State for college/hostel data, reviews, and loading status
+          const [colleges, setColleges] = useState([]);
+          const [loading, setLoading] = useState(false);
+          
+          // State for user review submission
+          const [newReviewText, setNewReviewText] = useState('');
+          const [newRating, setNewRating] = useState(0);
+        
+          // Mock data to simulate API responses
+          const mockData = [
+            {
+              id: 1,
+              name: "Sunrise College of Engineering",
+              location: "Bengaluru",
+              course: "Computer Science",
+              fees: 150000,
+              type: "College",
+              details: "A leading college with excellent faculty and infrastructure.",
+              reviews: [
+                { id: 'a', rating: 5, text: "Great campus and highly skilled faculty!" },
+                { id: 'b', rating: 4, text: "The hostel facilities are very good." }
+              ]
+            },
+            {
+              id: 2,
+              name: "Greenwood Hostel",
+              location: "Bengaluru",
+              course: "N/A",
+              fees: 5000,
+              type: "Hostel",
+              details: "Affordable and secure hostel with all modern amenities.",
+              reviews: [
+                { id: 'c', rating: 4, text: "Clean rooms and good food." }
+              ]
+            },
+            {
+              id: 3,
+              name: "Tech Innovators University",
+              location: "Mumbai",
+              course: "Data Science",
+              fees: 200000,
+              type: "College",
+              details: "Known for its cutting-edge research and industry connections.",
+              reviews: [
+                { id: 'd', rating: 5, text: "The data science program is top-notch." }
+              ]
+            },
+            {
+              id: 4,
+              name: "Lakeview Residence",
+              location: "Mumbai",
+              course: "N/A",
+              fees: 7000,
+              type: "Hostel",
+              details: "A peaceful and well-maintained hostel near the university area.",
+              reviews: [
+                { id: 'e', rating: 3, text: "Decent place, but a bit far from the main city." }
+              ]
+            },
+          ];
+        
+          // Simulated API call to fetch data based on filters
+          const fetchData = useCallback(() => {
+            setLoading(true);
+            // Mimic network delay
+            setTimeout(() => {
+              let filteredData = mockData.filter(item => {
+                const matchesLocation = location ? item.location.toLowerCase().includes(location.toLowerCase()) : true;
+                const matchesCourse = course ? item.course.toLowerCase().includes(course.toLowerCase()) : true;
+                const matchesFees = fees ? item.fees <= parseInt(fees) : true;
+                return matchesLocation && matchesCourse && matchesFees;
+              });
+              setColleges(filteredData);
+              setLoading(false);
+            }, 1000);
+          }, [location, course, fees]);
+        
+          useEffect(() => {
+            fetchData();
+          }, [fetchData]);
+        
+          // Handle review submission
+          const handleReviewSubmit = (itemId) => {
+            if (newReviewText.trim() && newRating > 0) {
+              // Find the item to update
+              const updatedColleges = colleges.map(item => {
+                if (item.id === itemId) {
+                  const newReview = { 
+                    id: Date.now().toString(), 
+                    rating: newRating, 
+                    text: newReviewText 
+                  };
+                  return {
+                    ...item,
+                    reviews: [...item.reviews, newReview]
+                  };
+                }
+                return item;
+              });
+              setColleges(updatedColleges);
+              // Reset review form
+              setNewReviewText('');
+              setNewRating(0);
+            }
+          };
+        
+          // Helper to calculate average rating
+          const getAverageRating = (reviewsList) => {
+            if (reviewsList.length === 0) return 0;
+            const totalRating = reviewsList.reduce((sum, review) => sum + review.rating, 0);
+            return (totalRating / reviewsList.length).toFixed(1);
+          };
+        
+          return (
+            <div className="min-h-screen bg-gradient-to-br from-indigo-50 to-blue-100 font-sans p-4 sm:p-8">
+              <div className="max-w-7xl mx-auto space-y-8">
+                
+                {/* Header and Student Dashboard */}
+                <header className="bg-white rounded-3xl shadow-lg p-6 sm:p-8">
+                  <h1 className="text-3xl sm:text-4xl font-extrabold text-gray-800 mb-2">Student Dashboard</h1>
+                  <p className="text-lg text-gray-600">Explore colleges and hostels tailored to your needs.</p>
+                </header>
+        
+                {/* Search & Filter System */}
+                <section className="bg-white rounded-3xl shadow-lg p-6 sm:p-8">
+                  <h2 className="text-2xl font-bold text-gray-800 mb-4">Search & Filter</h2>
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <input
+                      type="text"
+                      placeholder="Location (e.g., Bengaluru)"
+                      className="w-full p-3 rounded-xl border border-gray-300 focus:ring-2 focus:ring-blue-500 transition-all"
+                      value={location}
+                      onChange={(e) => setLocation(e.target.value)}
+                    />
+                    <input
+                      type="text"
+                      placeholder="Course (e.g., Computer Science)"
+                      className="w-full p-3 rounded-xl border border-gray-300 focus:ring-2 focus:ring-blue-500 transition-all"
+                      value={course}
+                      onChange={(e) => setCourse(e.target.value)}
+                    />
+                    <input
+                      type="number"
+                      placeholder="Max Fees"
+                      className="w-full p-3 rounded-xl border border-gray-300 focus:ring-2 focus:ring-blue-500 transition-all"
+                      value={fees}
+                      onChange={(e) => setFees(e.target.value)}
+                    />
+                  </div>
+                </section>
+        
+                {/* College & Hostel Results */}
+                <section className="bg-white rounded-3xl shadow-lg p-6 sm:p-8">
+                  <h2 className="text-2xl font-bold text-gray-800 mb-4">Results</h2>
+                  {loading ? (
+                    <div className="flex justify-center items-center h-48">
+                      <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500"></div>
+                    </div>
+                  ) : colleges.length > 0 ? (
+                    <div className="space-y-6">
+                      {colleges.map((item) => (
+                        <div key={item.id} className="bg-gray-50 rounded-2xl p-6 shadow-md transition-all hover:shadow-lg">
+                          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-2">
+                            <h3 className="text-xl font-semibold text-gray-700">{item.name}</h3>
+                            <span className="text-sm font-medium text-blue-500 bg-blue-100 px-3 py-1 rounded-full">{item.type}</span>
+                          </div>
+                          <p className="text-gray-600 mb-2">{item.details}</p>
+                          <div className="text-sm text-gray-500 space-y-1">
+                            <p><strong>Location:</strong> {item.location}</p>
+                            {item.course !== "N/A" && <p><strong>Course:</strong> {item.course}</p>}
+                            <p><strong>Fees (INR):</strong> ₹{item.fees.toLocaleString()}</p>
+                            <div className="flex items-center space-x-2 mt-2">
+                              <span className="font-bold text-lg text-yellow-500">
+                                {getAverageRating(item.reviews)}
+                              </span>
+                              <span className="text-gray-500 text-sm">
+                                ({item.reviews.length} reviews)
+                              </span>
+                            </div>
+                          </div>
+        
+                          {/* Review & Rating Module */}
+                          <div className="mt-4 border-t pt-4 border-gray-200">
+                            <h4 className="text-lg font-medium text-gray-700 mb-2">Reviews</h4>
+                            {item.reviews.length > 0 ? (
+                              <ul className="space-y-3">
+                                {item.reviews.map(review => (
+                                  <li key={review.id} className="bg-white p-4 rounded-xl shadow-inner">
+                                    <div className="flex items-center mb-1">
+                                      {[...Array(5)].map((_, i) => (
+                                        <svg key={i} className={`w-5 h-5 ${i < review.rating ? 'text-yellow-400' : 'text-gray-300'}`} fill="currentColor" viewBox="0 0 20 20">
+                                          <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.286 3.957a1 1 0 00.95.69l4.16.03c.96.007 1.343 1.258.583 1.83l-3.376 2.454a1 1 0 00-.363 1.118l1.287 3.957c.3.921-.755 1.688-1.516 1.127l-3.376-2.454a1 1 0 00-1.176 0l-3.376 2.454c-.76.56-1.815-.198-1.516-1.127l1.287-3.957a1 1 0 00-.363-1.118L2.094 9.404c-.76-.572-.377-1.823.583-1.83l4.16-.03a1 1 0 00.95-.69l1.286-3.957z" />
+                                        </svg>
+                                      ))}
+                                    </div>
+                                    <p className="text-sm text-gray-700">{review.text}</p>
+                                  </li>
+                                ))}
+                              </ul>
+                            ) : (
+                              <p className="text-sm text-gray-500 italic">No reviews yet. Be the first to add one!</p>
+                            )}
+                            
+                            {/* Add a new review form */}
+                            <div className="mt-4 p-4 border rounded-xl bg-white shadow-sm">
+                              <h5 className="font-semibold mb-2">Add Your Review</h5>
+                              <textarea
+                                className="w-full p-2 border rounded-lg focus:ring-2 focus:ring-blue-500"
+                                placeholder="Share your experience..."
+                                value={newReviewText}
+                                onChange={(e) => setNewReviewText(e.target.value)}
+                              />
+                              <div className="flex items-center mt-2">
+                                <span className="mr-2 text-sm text-gray-600">Your Rating:</span>
+                                {[1, 2, 3, 4, 5].map(star => (
+                                  <svg
+                                    key={star}
+                                    className={`w-6 h-6 cursor-pointer transition-colors ${star <= newRating ? 'text-yellow-400' : 'text-gray-300'}`}
+                                    onClick={() => setNewRating(star)}
+                                    fill="currentColor" viewBox="0 0 20 20"
+                                  >
+                                    <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.286 3.957a1 1 0 00.95.69l4.16.03c.96.007 1.343 1.258.583 1.83l-3.376 2.454a1 1 0 00-.363 1.118l1.287 3.957c.3.921-.755 1.688-1.516 1.127l-3.376-2.454a1 1 0 00-1.176 0l-3.376 2.454c-.76.56-1.815-.198-1.516-1.127l1.287-3.957a1 1 0 00-.363-1.118L2.094 9.404c-.76-.572-.377-1.823.583-1.83l4.16-.03a1 1 0 00.95-.69l1.286-3.957z" />
+                                  </svg>
+                                ))}
+                              </div>
+                              <button
+                                onClick={() => handleReviewSubmit(item.id)}
+                                className="mt-3 w-full sm:w-auto px-6 py-2 bg-blue-600 text-white font-bold rounded-full hover:bg-blue-700 transition-colors"
+                              >
+                                Submit Review
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="text-center py-10 text-gray-500">
+                      <p>No results found for your search criteria.</p>
+                    </div>
+                  )}
+                </section>
+        
+              </div>
+            </div>
+          );
+        };
+        
+        // Root element setup with older, more compatible render method
+        const container = document.getElementById('root');
+        ReactDOM.render(<App />, container);
+    </script>
+</body>
+</html>
